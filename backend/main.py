@@ -3,6 +3,7 @@ from flask import Flask, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from datetime import datetime
+from flask_migrate import Migrate
 
 app = Flask(__name__)
 CORS(app, origins=["http://localhost:3000"])  # only the React dev server, not any origin
@@ -11,6 +12,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:/
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
+migrate = Migrate(app, db)
 
 
 # ---------- Model ----------
@@ -118,6 +120,4 @@ def update_item(item_id):
 # ---------- Entry point ----------
 
 if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()  # creates clipboard.db and the table on first run
     app.run(port=5001, debug=os.environ.get('FLASK_DEBUG') == '1')
