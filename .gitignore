@@ -13,3 +13,4 @@ backend/venv
 backend/__pycache__
 backend/instance
 *.pyc
+backend/db.sqlite3
