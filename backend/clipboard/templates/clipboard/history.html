@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clipboard History</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --ink:#1c1e21; --muted:#6b7280; --line:#e5e7eb; --accent:#4f46e5; --star:#f59e0b; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#14151a; --card:#1e2028; --ink:#e8e9ed; --muted:#9097a5; --line:#2c2f3a; --accent:#818cf8; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { max-width:720px; margin:0 auto; padding:40px 20px 64px; }
+    header { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:24px; gap:16px; flex-wrap:wrap; }
+    h1 { margin:0; font-size:26px; }
+    .stats { display:flex; gap:8px; }
+    .pill { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:13px; color:var(--muted); }
+    .pill b { color:var(--ink); }
+    ul { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+    li { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:10px; padding:14px 16px; }
+    li.fav { border-left-color:var(--star); }
+    .text { margin:0; white-space:pre-wrap; word-break:break-word; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:14px; }
+    .note { margin:8px 0 0; padding:6px 10px; border-radius:6px; background:var(--bg); color:var(--muted); font-size:13px; }
+    .meta { margin-top:10px; display:flex; justify-content:space-between; font-size:12px; color:var(--muted); }
+    .star { color:var(--star); font-weight:600; }
+    .empty { text-align:center; color:var(--muted); padding:48px 0; background:var(--card); border:1px dashed var(--line); border-radius:10px; }
+    code { background:var(--bg); padding:2px 6px; border-radius:4px; }
+    footer { margin-top:24px; font-size:12px; color:var(--muted); text-align:center; }
+    footer a { color:var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>📋 Clipboard History</h1>
+    <div class="stats">
+      <span class="pill"><b>{{ total }}</b> saved</span>
+      <span class="pill"><b>{{ favorites }}</b> favorites</span>
+    </div>
+  </header>
+
+  <ul>
+    {% for item in items %}
+      <li class="{% if item.favorite %}fav{% endif %}">
+        <p class="text">{{ item.text|truncatechars:300 }}</p>
+        {% if item.note %}<p class="note">📝 {{ item.note }}</p>{% endif %}
+        <div class="meta">
+          <span>{{ item.timestamp|timesince }} ago · #{{ item.id }}</span>
+          {% if item.favorite %}<span class="star">★ favorite</span>{% endif %}
+        </div>
+      </li>
+    {% empty %}
+      <li class="empty">Nothing copied yet. Try <code>python manage.py seed</code> for demo data.</li>
+    {% endfor %}
+  </ul>
+
+  <footer>Showing the 50 most recent · JSON for the app is served from this same URL (<code>Accept: application/json</code>)</footer>
+</main>
+</body>
+</html>

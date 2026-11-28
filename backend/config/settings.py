@@ -12,6 +12,10 @@ ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
 # Add django.contrib.* back when a feature needs it.
 INSTALLED_APPS = ['corsheaders', 'clipboard']
 MIDDLEWARE = ['corsheaders.middleware.CorsMiddleware']
+TEMPLATES = [{
+    'BACKEND': 'django.template.backends.django.DjangoTemplates',
+    'APP_DIRS': True,
+}]
 ROOT_URLCONF = 'config.urls'
 APPEND_SLASH = False
 
