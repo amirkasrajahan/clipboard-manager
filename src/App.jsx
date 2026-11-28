@@ -6,7 +6,7 @@ import { FavoritesView } from './Views/FavoritesView';
 import './App.css';
 
 
-// URL of the backend Flask server (always port 5001, no separate prod port).
+// URL of the backend Django server (always port 5001, no separate prod port).
 // start it manually before running the app: cd backend && python main.py
 const API = 'http://localhost:5001';
 
@@ -30,7 +30,7 @@ export default function App() {
   const [error, setError] = useState(null); // toast message shown at the bottom, or null when hidden
   const searchInputRef = useRef(null)
 
-  // loads whatever's already saved in flask when the app starts (runs once, empty [] dep)
+  // loads whatever's already saved in the backend when the app starts (runs once, empty [] dep)
   useEffect(() => {
     fetch(`${API}/history`)
       .then((response) => response.json())
@@ -43,8 +43,8 @@ export default function App() {
   }, []);
 
   // this is what electron.js's clipboard-update event actually calls (see useEffect
-  // below). doesnt touch history state right away - sends to flask first and only
-  // updates the UI once flask sends back the saved row (with a real id + timestamp)
+  // below). doesnt touch history state right away - sends to the backend first and only
+  // updates the UI once the backend sends back the saved row (with a real id + timestamp)
   const addToHistory = useCallback((text) => {
     if (!text || !text.trim()) return; // ignore empty strings or whitespace-only strings
     fetch(`${API}/history`, {
@@ -157,7 +157,7 @@ export default function App() {
   };
 
   // optimistic update - flips the star on screen right away instead of waiting for
-  // flask to respond. PATCH runs in the background (fire and forget, no error
+  // the backend to respond. PATCH runs in the background (fire and forget, no error
   // handling rn so if it fails the UI just stays wrong til next reload)
   const toggleFavorite = (id) => {
     setHistory((prev) => prev.map((i) => {
