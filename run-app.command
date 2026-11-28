@@ -21,7 +21,7 @@ if [ ! -d node_modules ]; then
 fi
 
 echo "Starting backend..."
-(cd backend && source venv/bin/activate && python main.py) &
+(cd backend && source venv/bin/activate && python manage.py migrate -v 0 && python manage.py runserver 5001 --noreload) &
 BACKEND_PID=$!
 
 echo "Starting React dev server..."
