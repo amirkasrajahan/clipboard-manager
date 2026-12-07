@@ -95,14 +95,33 @@ python manage.py seed --clear   # wipe ALL items first, then seed
 
 ## Testing
 
-The backend has a Django `TestCase` suite (17 tests) covering the HTTP API,
-including the duplicate/bump logic and validation.
+The backend has a Django `TestCase` suite covering the HTTP API and the `seed`
+command. It must reach 100% line and branch coverage.
 
 ```bash
 cd backend
 source venv/bin/activate
-python manage.py test -v 2
+pip install -r requirements-dev.txt
+ruff check .
+coverage run manage.py test
+coverage report
 ```
+
+The frontend has no tests yet.
+
+## Making a change
+
+`main` only changes through pull requests whose checks pass.
+
+1. Start from an up-to-date `main`:
+   `git switch main && git pull`
+2. Create a branch named `type/short-description`, where type is `feature`,
+   `fix`, `test`, `docs`, `ci` or `chore`, for example
+   `git switch -c feature/user-auth`
+3. Commit, then `git push -u origin HEAD` and open a pull request.
+4. CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) checks the branch
+   name, lint, missing migrations, tests with coverage, and the React build.
+5. When everything is green, merge. GitHub deletes the branch.
 
 ## Project structure
 
@@ -115,7 +134,8 @@ backend/clipboard/templates/  HTML page served at /history to browsers
 backend/clipboard/migrations/ database migrations
 backend/clipboard/management/ `seed` command for demo data
 backend/clipboard/tests.py    Django test suite
-backend/requirements.txt      dependencies
+backend/requirements.txt      dependencies (requirements-dev.txt adds test tools)
+.github/workflows/ci.yml      checks run on every pull request
 public/electron.js            Electron main process — clipboard polling, window setup
 public/preload.js             IPC bridge exposed to React as window.electronAPI
 src/App.jsx                   App state + logic — history, search, selection mode
