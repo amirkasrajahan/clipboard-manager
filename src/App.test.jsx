@@ -85,6 +85,17 @@ describe('loading history', () => {
   });
 });
 
+describe('age of an item', () => {
+  test('stays "just now" for the whole first minute, never "0m ago"', async () => {
+    await start([
+      item(1, 'almost a minute', { timestamp: ago(45000) }),
+      item(2, 'just over', { timestamp: ago(61000) }),
+    ]);
+    expect(card('almost a minute')).toHaveTextContent('just now');
+    expect(card('just over')).toHaveTextContent('1m ago');
+  });
+});
+
 describe('copying', () => {
   test('clicking a card copies its text and confirms for a moment', async () => {
     const user = await start([item(1, 'hello')]);
