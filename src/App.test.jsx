@@ -174,6 +174,21 @@ describe('search', () => {
     expect(note).toHaveFocus();
     expect(note).toHaveValue('a/b');
   });
+
+    test('"/" does nothing when there is no search box', async () => {
+    const errors = [];
+    const record = (event) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener('error', record);
+
+    const user = await start([]);
+    await user.keyboard('/');
+    window.removeEventListener('error', record);
+
+    expect(errors).toEqual([]);
+  });
 });
 
 describe('notes and favorites', () => {

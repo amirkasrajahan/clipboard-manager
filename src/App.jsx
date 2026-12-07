@@ -92,7 +92,7 @@ export default function App() {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       e.preventDefault();
-      searchInputRef.current.focus();
+      searchInputRef.current?.focus();
     }
   }, []);
 
