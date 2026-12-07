@@ -61,5 +61,7 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Tests, coverage must be 100%
+        run: npm run test:coverage
       # GitHub sets CI=true, which makes React treat lint warnings as errors
       - run: npm run build

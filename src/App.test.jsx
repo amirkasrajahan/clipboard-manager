@@ -1,0 +1,285 @@
+// UI tests: render the whole app and use it like a person would. Only the two
+// edges are faked: the Django API (fetch) and Electron (window.electronAPI).
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from './App';
+
+const ago = (ms) => new Date(Date.now() - ms).toISOString();
+const item = (id, text, extra = {}) => ({
+  id, text, timestamp: ago(0), note: '', favorite: false, ...extra,
+});
+
+const reply = (body, status = 200) =>
+  Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
+
+// a tiny in-memory stand-in for the backend
+function fakeBackend(items = []) {
+  let nextId = 100;
+  global.fetch = jest.fn((url, { method = 'GET', body } = {}) => {
+    const data = body && JSON.parse(body);
+    if (method === 'GET') return reply(items);
+    if (method === 'POST') {
+      const existing = items.find((i) => i.text === data.text);
+      return reply(existing || item(nextId++, data.text), existing ? 200 : 201);
+    }
+    return reply({});
+  });
+}
+
+// replaces every non-GET reply, to play out failures
+function failWrites(response) {
+  const backend = global.fetch;
+  global.fetch = jest.fn((url, options) => (options ? response() : backend(url)));
+}
+
+const sent = (method) =>
+  global.fetch.mock.calls
+    .filter(([, options]) => options?.method === method)
+    .map(([url, options]) => [url, options.body && JSON.parse(options.body)]);
+
+const card = (text) => screen.getByText(text).closest('li');
+const cardTexts = () =>
+  screen.queryAllByRole('listitem').map((li) => li.querySelector('.item-text').textContent);
+const button = (name) => screen.getByRole('button', { name });
+
+async function start(items) {
+  const user = userEvent.setup();
+  fakeBackend(items);
+  render(<App />);
+  await screen.findByText(`${items.length} items`);
+  return user;
+}
+
+afterEach(() => {
+  delete window.electronAPI;
+});
+
+describe('loading history', () => {
+  test('shows the empty states when nothing is saved', async () => {
+    const user = await start([]);
+    expect(screen.getByText('No clipboard history yet.')).toBeInTheDocument();
+    await user.click(button(/Favorites/));
+    expect(screen.getByText('No favorites yet.')).toBeInTheDocument();
+  });
+
+  test('says so when the backend is down, and the message can be closed', async () => {
+    const user = userEvent.setup();
+    global.fetch = jest.fn(() => Promise.reject(new Error('offline')));
+    render(<App />);
+    expect(await screen.findByText(/is the backend running/)).toBeInTheDocument();
+    await user.click(button('×'));
+    expect(screen.queryByText(/is the backend running/)).not.toBeInTheDocument();
+  });
+
+  test('shows how old each item is', async () => {
+    await start([
+      item(1, 'now'),
+      item(2, 'minutes', { timestamp: ago(5 * 60000) }),
+      item(3, 'hours', { timestamp: ago(3 * 3600000) }),
+      item(4, 'days', { timestamp: ago(3 * 86400000) }),
+    ]);
+    expect(card('now')).toHaveTextContent('just now');
+    expect(card('minutes')).toHaveTextContent('5m ago');
+    expect(card('hours')).toHaveTextContent('3h ago');
+    expect(card('days')).toHaveTextContent(new Date(Date.now() - 3 * 86400000).toLocaleDateString());
+  });
+});
+
+describe('copying', () => {
+  test('clicking a card copies its text and confirms for a moment', async () => {
+    const user = await start([item(1, 'hello')]);
+    await user.click(screen.getByText('hello'));
+    expect(await navigator.clipboard.readText()).toBe('hello');
+    expect(card('hello')).toHaveTextContent('Copied!');
+    await waitFor(() => expect(card('hello')).toHaveTextContent('Click to copy'), { timeout: 2500 });
+  });
+
+  test('long text is cut at 100 characters until expanded', async () => {
+    const long = 'x'.repeat(150);
+    const user = await start([item(1, long)]);
+    expect(cardTexts()).toEqual([`${'x'.repeat(100)}...`]);
+    await user.click(screen.getByText('Show more'));
+    expect(cardTexts()).toEqual([long]);
+    await user.click(screen.getByText('Show less'));
+    expect(cardTexts()).toEqual([`${'x'.repeat(100)}...`]);
+  });
+});
+
+describe('Electron clipboard', () => {
+  let onUpdate;
+  let unsubscribe;
+  beforeEach(() => {
+    unsubscribe = jest.fn();
+    window.electronAPI = {
+      getClipboard: jest.fn(() => Promise.resolve('')),
+      writeClipboard: jest.fn(() => Promise.resolve()),
+      onClipboardUpdate: jest.fn((callback) => {
+        onUpdate = callback;
+        return unsubscribe;
+      }),
+    };
+  });
+
+  test('saves newly copied text, newest first, without duplicates', async () => {
+    const user = await start([item(1, 'old'), item(2, 'older')]);
+    await act(async () => onUpdate('brand new'));
+    await act(async () => onUpdate('older'));
+    expect(cardTexts()).toEqual(['older', 'brand new', 'old']);
+    await user.click(screen.getByText('old'));
+    expect(window.electronAPI.writeClipboard).toHaveBeenCalledWith('old');
+  });
+
+  test('ignores blank text and stops listening on close', async () => {
+    fakeBackend([]);
+    const { unmount } = render(<App />);
+    await screen.findByText('0 items');
+    await act(async () => onUpdate('   '));
+    expect(sent('POST')).toEqual([]);
+    unmount();
+    expect(unsubscribe).toHaveBeenCalled();
+  });
+
+  test.each([
+    ['shows the reason the backend gave', () => reply({ error: 'text is too long' }, 400), 'text is too long'],
+    ['falls back to a general message', () => reply({}, 500), "Couldn't save clipboard item"],
+    ['copes with no answer', () => Promise.reject(new Error()), "Couldn't save clipboard item"],
+  ])('when saving fails it %s', async (_, response, message) => {
+    await start([]);
+    failWrites(response);
+    await act(async () => onUpdate('something'));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
+
+describe('search', () => {
+  test('filters, highlights, and ranks "starts with" above "whole word" above the rest', async () => {
+    const user = await start([
+      item(1, 'concatenate'),
+      item(2, 'my cat sleeps'),
+      item(3, 'cat food'),
+      item(4, 'dog'),
+    ]);
+    await user.type(screen.getByPlaceholderText('Search clipboard history...'), 'CAT');
+    expect(cardTexts()).toEqual(['cat food', 'my cat sleeps', 'concatenate']);
+    expect(document.querySelectorAll('mark')).toHaveLength(3);
+  });
+
+  test('"/" jumps to the search box, but not while typing a note', async () => {
+    const user = await start([item(1, 'hello')]);
+    const search = screen.getByPlaceholderText('Search clipboard history...');
+    await user.keyboard('/');
+    expect(search).toHaveFocus();
+    const note = screen.getByPlaceholderText('Add a note...');
+    await user.type(note, 'a/b');
+    expect(note).toHaveFocus();
+    expect(note).toHaveValue('a/b');
+  });
+});
+
+describe('notes and favorites', () => {
+  test('a note is saved as you type', async () => {
+    const user = await start([item(1, 'hello'), item(2, 'other')]);
+    await user.type(within(card('hello')).getByPlaceholderText('Add a note...'), 'hi');
+    expect(sent('PATCH').pop()).toEqual(['http://localhost:5001/history/1', { note: 'hi' }]);
+  });
+
+  test('starring an item puts it in Favorites, where it can be edited and unstarred', async () => {
+    const user = await start([item(1, 'hello'), item(2, 'other')]);
+    await user.click(within(card('hello')).getByText('★'));
+    await user.click(button(/Favorites/));
+    expect(cardTexts()).toEqual(['hello']);
+    await user.type(screen.getByPlaceholderText('Add a note...'), 'x');
+    await user.click(screen.getByText('★'));
+    expect(screen.getByText('No favorites yet.')).toBeInTheDocument();
+    expect(sent('PATCH').map(([, body]) => body)).toEqual([
+      { favorite: true }, { note: 'x' }, { favorite: false },
+    ]);
+  });
+
+  test.each([
+    ['note', 'the reason', () => reply({ error: 'not found' }, 404), 'not found'],
+    ['note', 'a general message', () => reply({}, 500), "Couldn't save note"],
+    ['note', 'a message with no answer', () => Promise.reject(new Error()), "Couldn't save note"],
+    ['favorite', 'the reason', () => reply({ error: 'not found' }, 404), 'not found'],
+    ['favorite', 'a general message', () => reply({}, 500), "Couldn't update favorite"],
+    ['favorite', 'a message with no answer', () => Promise.reject(new Error()), "Couldn't update favorite"],
+  ])('a failed %s change shows %s', async (kind, _, response, message) => {
+    const user = await start([item(1, 'hello')]);
+    failWrites(response);
+    if (kind === 'note') await user.type(screen.getByPlaceholderText('Add a note...'), 'a');
+    else await user.click(screen.getByText('★'));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
+
+describe('selecting', () => {
+  const three = () => [item(1, 'one'), item(2, 'two'), item(3, 'three')];
+
+  test('numbers follow click order, and the bench joins them in that order', async () => {
+    const user = await start(three());
+    await user.click(button('Select'));
+    await user.click(screen.getByText('two'));
+    await user.click(card('one').querySelector('.select-badge'));
+    expect(card('two').querySelector('.select-badge')).toHaveTextContent('1');
+    expect(card('one').querySelector('.select-badge')).toHaveTextContent('2');
+    await user.click(screen.getByText('three'));
+    await user.click(screen.getByText('three'));
+    await user.click(button('Add to Bench'));
+
+    const bench = screen.getByRole('textbox');
+    expect(bench).toHaveValue('two\n\none');
+    expect(screen.getByText('2 items chosen to concat')).toBeInTheDocument();
+    await user.click(button('Copy All'));
+    expect(await navigator.clipboard.readText()).toBe('two\n\none');
+    expect(button('Copied!')).toBeInTheDocument();
+    await waitFor(() => expect(button('Copy All')).toBeInTheDocument(), { timeout: 2500 });
+
+    await user.type(bench, '!');
+    expect(bench).toHaveValue('two\n\none!');
+    await user.click(button('Clear'));
+    expect(bench).toHaveValue('');
+    expect(screen.queryByText(/chosen to concat/)).not.toBeInTheDocument();
+  });
+
+  test('the bench says "item" for a single one', async () => {
+    const user = await start(three());
+    await user.click(button('Select'));
+    await user.click(screen.getByText('one'));
+    await user.click(button('Add to Bench'));
+    expect(screen.getByText('1 item chosen to concat')).toBeInTheDocument();
+  });
+
+  test('Escape and Cancel both leave select mode', async () => {
+    const user = await start(three());
+    await user.click(button('Select'));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: 'Select All' })).not.toBeInTheDocument();
+    await user.click(button('Select'));
+    await user.click(button('Cancel'));
+    expect(screen.queryByRole('button', { name: 'Select All' })).not.toBeInTheDocument();
+  });
+
+  test('Select All then trash deletes everything', async () => {
+    const user = await start(three());
+    await user.click(button('Select'));
+    await user.click(button('Select All'));
+    await user.click(button('🗑️'));
+    expect(screen.getByText('No clipboard history yet.')).toBeInTheDocument();
+    expect(sent('DELETE').map(([url]) => url)).toEqual(
+      [1, 2, 3].map((id) => `http://localhost:5001/history/${id}`),
+    );
+  });
+
+  test.each([
+    ['the reason', () => reply({ error: 'not found' }, 404), 'not found'],
+    ['a general message', () => reply({}, 500), "Couldn't delete item"],
+    ['a message with no answer', () => Promise.reject(new Error()), "Couldn't delete item"],
+  ])('a failed delete shows %s', async (_, response, message) => {
+    const user = await start(three());
+    failWrites(response);
+    await user.click(button('Select'));
+    await user.click(screen.getByText('one'));
+    await user.click(button('🗑️'));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
