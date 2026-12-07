@@ -7,7 +7,7 @@ import './App.css';
 
 
 // URL of the backend Django server (always port 5001, no separate prod port).
-// start it manually before running the app: cd backend && python main.py
+// start it manually before running the app: cd backend && python manage.py runserver 5001
 const API = 'http://localhost:5001';
 
 // the 3 views, in tab-bar order — module scope since it's static, not

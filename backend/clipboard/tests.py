@@ -1,5 +1,10 @@
 """HTTP API tests. Everything goes through Django's test client (the public
-seam the React app uses); nothing reaches into models or views directly."""
+seam the React app uses); nothing reaches into models or views directly.
+The seed command is driven by call_command and checked through the same API."""
+from io import StringIO
+from unittest.mock import patch
+
+from django.core.management import call_command
 from django.test import TestCase
 
 
@@ -33,6 +38,11 @@ class ListHistoryTests(ApiTestCase):
         history = self.history()
         self.assertEqual(len(history), 50)
         self.assertNotIn('text0', [i['text'] for i in history])
+
+    def test_browser_gets_an_html_page_with_text_escaped(self):
+        self.add('<b>bold</b>')
+        response = self.client.get('/history', headers={'accept': 'text/html'})
+        self.assertContains(response, '&lt;b&gt;bold&lt;/b&gt;')
 
 
 class AddItemTests(ApiTestCase):
@@ -107,6 +117,12 @@ class UpdateItemTests(ApiTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), item)
 
+    def test_malformed_json_is_a_json_400(self):
+        item = self.add('hello').json()
+        response = self.update(item['id'], 'not json')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {'error': 'bad request'})
+
     def test_missing_item_is_a_json_404(self):
         response = self.update(9999, {'favorite': True})
         self.assertEqual(response.status_code, 404)
@@ -127,3 +143,33 @@ class DeleteItemTests(ApiTestCase):
         response = self.client.delete('/history/9999')
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json(), {'error': 'not found'})
+
+
+class SeedCommandTests(ApiTestCase):
+    def seed(self, *args):
+        call_command('seed', *args, stdout=StringIO())
+
+    def test_seeding_twice_does_not_duplicate(self):
+        self.seed()
+        self.seed()
+        self.assertEqual(len(self.history()), 8)
+
+    def test_clear_removes_existing_items_first(self):
+        self.add('mine')
+        self.seed('--clear')
+        self.assertNotIn('mine', [i['text'] for i in self.history()])
+
+
+class ErrorPageTests(ApiTestCase):
+    def test_unknown_url_is_a_json_404(self):
+        response = self.client.get('/nope')
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json(), {'error': 'not found'})
+
+    def test_crash_is_a_json_500(self):
+        self.client.raise_request_exception = False
+        broken = patch('clipboard.views.ClipboardItem.objects.order_by', side_effect=RuntimeError)
+        with broken, self.assertLogs('django.request', 'ERROR'):
+            response = self.client.get('/history')
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json(), {'error': 'internal server error'})
