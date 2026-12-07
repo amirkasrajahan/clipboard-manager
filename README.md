@@ -107,7 +107,13 @@ coverage run manage.py test
 coverage report
 ```
 
-The frontend has no tests yet.
+The frontend tests ([src/App.test.jsx](src/App.test.jsx)) render the whole app
+with a fake backend and a fake Electron bridge, also at 100% coverage. The
+Electron files in `public/` are not tested.
+
+```bash
+npm run test:coverage
+```
 
 ## Making a change
 
@@ -120,7 +126,8 @@ The frontend has no tests yet.
    `git switch -c feature/user-auth`
 3. Commit, then `git push -u origin HEAD` and open a pull request.
 4. CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) checks the branch
-   name, lint, missing migrations, tests with coverage, and the React build.
+   name, lint, missing migrations, backend and frontend tests with coverage, and
+   the React build.
 5. When everything is green, merge. GitHub deletes the branch.
 
 ## Project structure
