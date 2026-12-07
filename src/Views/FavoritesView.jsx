@@ -34,7 +34,7 @@ export function FavoritesView({
               searchQuery={searchQuery}
               note={item.note || ''}
               onNoteChange={(value) => handleNoteChange(item.id, value)}
-              isFavorite={item.favorite || false}
+              isFavorite
               onToggleFavorite={() => toggleFavorite(item.id)}
             />
           ))}
