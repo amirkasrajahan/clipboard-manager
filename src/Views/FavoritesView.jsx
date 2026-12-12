@@ -10,7 +10,7 @@ export function FavoritesView({
   searchQuery
 }) {
   return (
-    <div>
+    <div className="view">
       {history.filter((item) => item.favorite).length === 0 ? (
         // empty state
         <div className="empty-state">

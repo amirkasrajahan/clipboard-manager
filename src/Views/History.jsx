@@ -21,7 +21,7 @@ export function History({
   onDeleteSelected,
 }) {
   return (
-    <div>
+    <div className="view">
       {history.length === 0 ? (
         // empty state
         <div className="empty-state">
@@ -32,7 +32,7 @@ export function History({
           </div>
         </div>
       ) : (
-        <div>
+        <div className="view">
           <div className="search-bar">
             <input
               type="text"
