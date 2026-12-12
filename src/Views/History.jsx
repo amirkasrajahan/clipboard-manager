@@ -1,6 +1,8 @@
 import { ClipboardItem } from '../components/ClipboardItem';
 import '../App.css';
 
+const KINDS = ['All', 'Link', 'Email', 'Code', 'Text'];
+
 // history view - list + search bar + selection toolbar.
 // every mutation (copy/note/favorite/select/add-to-bench/delete) is owned by App
 // (that's where `history` itself lives) and handed down here as a callback.
@@ -10,6 +12,8 @@ export function History({
   searchQuery,
   setSearchQuery,
   searchInputRef,
+  kindFilter,
+  setKindFilter,
   selectingMode,
   selectedList,
   setSelectedList,
@@ -42,7 +46,21 @@ export function History({
               onChange={(e) => setSearchQuery(e.target.value)}
               ref={searchInputRef}
             />
+            <div className="filter-chips">
+              {KINDS.map((kind) => (
+                <button
+                  key={kind}
+                  className={`filter-chip ${kindFilter === kind ? 'active' : ''}`}
+                  aria-pressed={kindFilter === kind}
+                  onClick={() => setKindFilter(kind)}
+                >
+                  {kind}
+                </button>
+              ))}
+            </div>
           </div>
+
+          {filteredHistory.length === 0 && <div className="empty-state">Nothing matches.</div>}
 
           <ul className="item-list">
             {filteredHistory.map((item) => (

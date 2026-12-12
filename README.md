@@ -15,6 +15,8 @@ for persistence.
   copies automatically. Re-copying something already in your history bumps it
   back to the top instead of creating a duplicate entry.
 - **Search** — press `/` to jump to the search box, matches are highlighted
+- **Kinds and filters** — every item is labelled Link, Email, Code or Text, and
+  the chips under the search box filter by kind (they combine with search)
 - **Per-item notes** — attach a note to any entry
 - **Favorites** — star items to keep them easy to find
 - **Selection mode** — multi-select entries (in click order) and use

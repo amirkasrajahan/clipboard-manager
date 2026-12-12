@@ -113,6 +113,40 @@ describe('kind of an item', () => {
   });
 });
 
+describe('filtering by kind', () => {
+  const items = [
+    item(1, 'https://example.com/a'),
+    item(2, 'amir@example.com'),
+    item(3, 'git status'),
+    item(4, 'example sentence'),
+  ];
+
+  test('a kind chip shows only that kind, and All brings everything back', async () => {
+    const user = await start(items);
+    await user.click(button('Link'));
+    expect(cardTexts()).toEqual(['https://example.com/a']);
+    expect(button('Link')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('All')).toHaveAttribute('aria-pressed', 'false');
+    await user.click(button('All'));
+    expect(cardTexts()).toHaveLength(4);
+  });
+
+  test('works together with search', async () => {
+    const user = await start(items);
+    await user.type(screen.getByPlaceholderText(/Search/), 'example');
+    expect(cardTexts()).toHaveLength(3);
+    await user.click(button('Email'));
+    expect(cardTexts()).toEqual(['amir@example.com']);
+  });
+
+  test('says so when nothing matches', async () => {
+    const user = await start(items);
+    await user.click(button('Code'));
+    await user.type(screen.getByPlaceholderText(/Search/), 'zzz');
+    expect(screen.getByText('Nothing matches.')).toBeInTheDocument();
+  });
+});
+
 describe('copying', () => {
   test('clicking a card copies its text and confirms for a moment', async () => {
     const user = await start([item(1, 'hello')]);

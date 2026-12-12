@@ -3,6 +3,7 @@ import { ClipboardItem } from './components/ClipboardItem';
 import { ConcatBench } from './Views/ConcatBench';
 import { History } from './Views/History';
 import { FavoritesView } from './Views/FavoritesView';
+import { detectKind } from './utils/detectKind';
 import './App.css';
 
 
@@ -28,6 +29,7 @@ export default function App() {
   const [benchItemCount, setBenchItemCount] = useState(0); // how many items the current bench text came from
   const [copied, setCopied] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState('All'); // 'All' | 'Link' | 'Email' | 'Code' | 'Text'
   const [error, setError] = useState(null); // toast message shown at the bottom, or null when hidden
   const searchInputRef = useRef(null)
 
@@ -128,6 +130,7 @@ export default function App() {
   };
 
   const filteredHistory = history
+    .filter((item) => kindFilter === 'All' || detectKind(item.text) === kindFilter)
     .filter((item) => item.text.toLowerCase().includes(searchQuery.toLowerCase()))
     .map((item) => {
       const text = item.text.toLowerCase();
@@ -247,6 +250,8 @@ export default function App() {
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           searchInputRef={searchInputRef}
+          kindFilter={kindFilter}
+          setKindFilter={setKindFilter}
           selectingMode={selectingMode}
           selectedList={selectedList}
           setSelectedList={setSelectedList}
