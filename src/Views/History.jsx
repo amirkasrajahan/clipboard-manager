@@ -23,6 +23,7 @@ export function History({
   onToggleFavorite,
   onAddToBench,
   onDeleteSelected,
+  onDelete,
 }) {
   return (
     <div className="view">
@@ -77,6 +78,7 @@ export function History({
                 onNoteChange={(value) => onNoteChange(item.id, value)}
                 isFavorite={item.favorite || false}
                 onToggleFavorite={() => onToggleFavorite(item.id)}
+                onDelete={() => onDelete(item.id)}
               />
             ))}
           </ul>

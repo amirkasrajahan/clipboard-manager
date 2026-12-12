@@ -7,6 +7,7 @@ export function FavoritesView({
   handleCopy,
   toggleFavorite,
   handleNoteChange,
+  onDelete,
   searchQuery
 }) {
   return (
@@ -36,6 +37,7 @@ export function FavoritesView({
               onNoteChange={(value) => handleNoteChange(item.id, value)}
               isFavorite
               onToggleFavorite={() => toggleFavorite(item.id)}
+              onDelete={() => onDelete(item.id)}
             />
           ))}
         </ul>

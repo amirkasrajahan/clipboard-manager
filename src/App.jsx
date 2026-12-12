@@ -191,17 +191,19 @@ export default function App() {
     setSelectingMode(false);
   };
 
-  // delete each selected item from the backend, then remove from local state
+  // delete one item: remove it from the screen right away, tell the backend in the background
+  const deleteItem = (id) => {
+    fetch(`${API}/history/${id}`, { method: 'DELETE' })
+      .then((response) => response.json().then((item) => ({ response, item })))
+      .then(({ response, item }) => {
+        if (!response.ok) setError(item.error || "Couldn't delete item");
+      })
+      .catch(() => setError("Couldn't delete item"));
+    setHistory((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const handleDeleteSelected = () => {
-    selectedList.forEach((id) =>
-      fetch(`${API}/history/${id}`, { method: 'DELETE' })
-        .then((response) => response.json().then((item) => ({ response, item })))
-        .then(({ response, item }) => {
-          if (!response.ok) setError(item.error || "Couldn't delete item");
-        })
-        .catch(() => setError("Couldn't delete item"))
-    );
-    setHistory((prev) => prev.filter((item) => !selectedList.includes(item.id)));
+    selectedList.forEach(deleteItem);
     setSelectedList([]);
     setSelectingMode(false);
   };
@@ -261,6 +263,7 @@ export default function App() {
           onToggleFavorite={toggleFavorite}
           onAddToBench={handleAddToBench}
           onDeleteSelected={handleDeleteSelected}
+          onDelete={deleteItem}
         />
       )}
       {currentView === 'bench' && (
@@ -283,6 +286,7 @@ export default function App() {
         handleCopy={handleCopy}
         toggleFavorite={toggleFavorite}
         handleNoteChange={handleNoteChange}
+        onDelete={deleteItem}
         searchQuery={searchQuery}
         />
       )}
