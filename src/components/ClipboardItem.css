@@ -14,14 +14,17 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 12px 14px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   cursor: pointer;
   transition: background var(--t-fast) var(--ease-smooth),
     border-color var(--t-fast) var(--ease-smooth),
     transform var(--t-fast) var(--ease-smooth),
     box-shadow var(--t-fast) var(--ease-smooth);
-  position: relative; /* needed so the order badge/star can be positioned inside the card */
   list-style: none;
+  /* star | text | select badge. Everything else spans the full width. */
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: start;
   animation: cardIn var(--t-base) var(--ease-smooth);
 }
 
@@ -32,14 +35,19 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
+.clipboard-item.selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
 .clipboard-item:active {
   transform: translateY(0) scale(0.99);
 }
 
 .select-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+  grid-column: 3;
+  grid-row: 1;
+  margin-left: 10px;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -63,11 +71,10 @@
 }
 
 .favorite-star {
-  position: absolute;
-  top: 10px;
-  left: 12px;
+  grid-column: 1;
+  grid-row: 1;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 15px;
   color: #908f8f;
   transition: color var(--t-base) var(--ease-snap),
     transform var(--t-base) var(--ease-snap),
@@ -89,13 +96,16 @@
 .item-text {
   font-size: 13px;
   line-height: 1.5;
-  word-break: break-all;
   white-space: pre-wrap;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   color: var(--text-primary);
-  padding-left: 20px;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  /* break only when a word doesn't fit, not in the middle of every word */
+  overflow-wrap: anywhere;
 }
 
 .search-highlight {
@@ -105,10 +115,27 @@
   padding: 0 1px;
 }
 
+.expand-toggle,
+.note-input-wrap,
+.item-meta {
+  grid-column: 1 / -1;
+}
+
 .item-char-count {
   font-size: 11px;
   color: var(--text-muted);
-  margin-top: 4px;
+}
+
+.item-meta-left {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* a dot between the time and the size */
+.item-char-count::before {
+  content: "·";
+  margin-right: 8px;
 }
 
 .expand-toggle {
@@ -142,15 +169,16 @@
 }
 
 .note-input-wrap {
-  margin-top: 8px;
+  /* negative side margin cancels the input's own padding, so the note text lines up with the card text */
+  margin: 8px -8px 0;
 }
 
 .note-input {
   width: 100%;
-  padding: 6px 10px;
+  padding: 5px 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background-color: var(--bg-base);
+  border: 1px solid transparent;
+  background-color: transparent;
   color: var(--text-primary);
   font-size: 12px;
   outline: none;
@@ -159,7 +187,13 @@
     box-shadow var(--t-fast) var(--ease-smooth);
 }
 
+.clipboard-item:hover .note-input {
+  border-color: var(--border);
+  background-color: var(--bg-base);
+}
+
 .note-input:focus {
+  background-color: var(--bg-base);
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
