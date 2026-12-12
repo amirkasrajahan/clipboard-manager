@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { formatTime } from '../utils/formatTime';
 import { highlightMatch } from '../utils/highlightMatch';
+import { detectKind } from '../utils/detectKind';
 import './ClipboardItem.css';
 
 // a single clipboard card
@@ -13,6 +14,7 @@ export function ClipboardItem({ item,
   isFavorite, onToggleFavorite }) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const kind = detectKind(item.text);
 
   // copies text back to system clipboard (goes through electron ipc, or navigator.clipboard
   // if theres no window.electronAPI) then flashes "copied!" for 1.5s. copied/expanded are
@@ -33,7 +35,7 @@ export function ClipboardItem({ item,
 
   return (
     <li
-      className="clipboard-item"
+      className={`clipboard-item ${selectingMode && isSelected ? 'selected' : ''}`}
       // in select mode clicking the card toggles the checkbox, otherwise it copies
       onClick={selectingMode ? () => onToggle(item.id) : handleClick}
     >
@@ -64,9 +66,6 @@ export function ClipboardItem({ item,
             )}
       </div>
 
-      {/* character count */}
-      <div className="item-char-count">{item.text.length} chars</div>
-
       {/* expand/collapse button - only shows when text is long enough to need it */}
       {item.text.length > 100 && (
         <div className="expand-toggle" onClick={handleExpand}>
@@ -86,9 +85,13 @@ export function ClipboardItem({ item,
         />
       </div>
 
-      {/* bottom row: timestamp on left, copy hint or "Copied!" on right */}
+      {/* bottom row: time + size on the left, copy hint or "Copied!" on the right */}
       <div className="item-meta">
-        <span className="item-timestamp">{formatTime(item.time)}</span>
+        <span className="item-meta-left">
+          <span className="item-kind" data-kind={kind}>{kind}</span>
+          <span className="item-timestamp">{formatTime(item.time)}</span>
+          <span className="item-char-count">{item.text.length} chars</span>
+        </span>
         {copied ? (
           <span className="copied-badge">Copied!</span>
         ) : (
