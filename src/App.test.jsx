@@ -96,6 +96,23 @@ describe('age of an item', () => {
   });
 });
 
+describe('kind of an item', () => {
+  test('each card is labelled as a link, email, code or plain text', async () => {
+    await start([
+      item(1, 'https://example.com/docs?page=2'),
+      item(2, 'amir@example.com'),
+      item(3, 'git checkout -b fix/thing'),
+      item(4, 'def add(a, b):\n    return a + b'),
+      item(5, 'Meeting moved to Thursday'),
+      item(6, 'see https://example.com for details'),
+    ]);
+    const kinds = screen
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('.item-kind').textContent);
+    expect(kinds).toEqual(['Link', 'Email', 'Code', 'Code', 'Text', 'Text']);
+  });
+});
+
 describe('copying', () => {
   test('clicking a card copies its text and confirms for a moment', async () => {
     const user = await start([item(1, 'hello')]);

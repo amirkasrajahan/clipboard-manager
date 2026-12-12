@@ -132,6 +132,33 @@
   align-items: center;
 }
 
+/* small colored label: what kind of thing was copied */
+.item-kind {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface-3);
+}
+
+.item-kind[data-kind="Link"] {
+  color: var(--accent-hover);
+  background-color: var(--accent-soft);
+}
+
+.item-kind[data-kind="Email"] {
+  color: #7fd8c3;
+  background-color: rgba(127, 216, 195, 0.14);
+}
+
+.item-kind[data-kind="Code"] {
+  color: #e6a8ff;
+  background-color: rgba(230, 168, 255, 0.14);
+}
+
 /* a dot between the time and the size */
 .item-char-count::before {
   content: "·";

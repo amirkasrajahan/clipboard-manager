@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { formatTime } from '../utils/formatTime';
 import { highlightMatch } from '../utils/highlightMatch';
+import { detectKind } from '../utils/detectKind';
 import './ClipboardItem.css';
 
 // a single clipboard card
@@ -13,6 +14,7 @@ export function ClipboardItem({ item,
   isFavorite, onToggleFavorite }) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const kind = detectKind(item.text);
 
   // copies text back to system clipboard (goes through electron ipc, or navigator.clipboard
   // if theres no window.electronAPI) then flashes "copied!" for 1.5s. copied/expanded are
@@ -86,6 +88,7 @@ export function ClipboardItem({ item,
       {/* bottom row: time + size on the left, copy hint or "Copied!" on the right */}
       <div className="item-meta">
         <span className="item-meta-left">
+          <span className="item-kind" data-kind={kind}>{kind}</span>
           <span className="item-timestamp">{formatTime(item.time)}</span>
           <span className="item-char-count">{item.text.length} chars</span>
         </span>
