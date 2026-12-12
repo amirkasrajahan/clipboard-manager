@@ -12,10 +12,11 @@ const API = 'http://localhost:5001';
 
 // the 3 views, in tab-bar order — module scope since it's static, not
 // re-created every render
+// icons are inline SVG paths (24x24 grid) so they look the same on every OS, unlike emoji
 const TABS = [
-  { label: 'History', icon: '📋', view: 'history' },
-  { label: 'Bench', icon: '⌨️', view: 'bench' },
-  { label: 'Favorites', icon: '⭐', view: 'favorites' },
+  { label: 'History', view: 'history', icon: 'M9 4h6v3H9zM7 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1' },
+  { label: 'Bench', view: 'bench', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' },
+  { label: 'Favorites', view: 'favorites', icon: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z' },
 ];
 
 export default function App() {
@@ -232,7 +233,7 @@ export default function App() {
             onClick={() => setCurrentView(view)}
             className={`tab-btn ${currentView === view ? 'active' : ''}`}
           >
-            <span className="tab-icon">{icon}</span>
+            <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
             {label}
           </button>
         ))}
