@@ -156,12 +156,38 @@ describe('filtering by kind', () => {
 });
 
 describe('copying', () => {
-  test('clicking a card copies its text and confirms for a moment', async () => {
+  test('the Copy button copies the text and confirms for a moment', async () => {
     const user = await start([item(1, 'hello')]);
-    await user.click(screen.getByText('hello'));
+    await user.click(within(card('hello')).getByRole('button', { name: 'Copy' }));
     expect(await navigator.clipboard.readText()).toBe('hello');
-    expect(card('hello')).toHaveTextContent('Copied!');
-    await waitFor(() => expect(card('hello')).toHaveTextContent('Click to copy'), { timeout: 2500 });
+    expect(within(card('hello')).getByRole('button', { name: /Copied!/ })).toBeInTheDocument();
+    await waitFor(
+      () => expect(within(card('hello')).getByRole('button', { name: 'Copy' })).toBeInTheDocument(),
+      { timeout: 2500 },
+    );
+  });
+
+  test('a failed copy shows a message instead of claiming "Copied!"', async () => {
+    const user = await start([item(1, 'hello')]);
+    jest.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    await user.click(within(card('hello')).getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText("Couldn't copy to the clipboard")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Copied!/ })).not.toBeInTheDocument();
+
+    // same for Copy All on the bench
+    await user.click(button('Select'));
+    await user.click(screen.getByText('hello'));
+    await user.click(button('Add to Bench'));
+    await user.click(button('Copy All'));
+    expect(screen.queryByRole('button', { name: 'Copied!' })).not.toBeInTheDocument();
+  });
+
+  test('clicking the card itself does not copy, so its text can be selected', async () => {
+    const user = await start([item(1, 'hello')]);
+    await navigator.clipboard.writeText('untouched');
+    await user.click(screen.getByText('hello'));
+    expect(await navigator.clipboard.readText()).toBe('untouched');
+    expect(within(card('hello')).queryByRole('button', { name: /Copied!/ })).not.toBeInTheDocument();
   });
 
   test('long text is cut at 100 characters until expanded', async () => {
@@ -195,7 +221,7 @@ describe('Electron clipboard', () => {
     await act(async () => onUpdate('brand new'));
     await act(async () => onUpdate('older'));
     expect(cardTexts()).toEqual(['older', 'brand new', 'old']);
-    await user.click(screen.getByText('old'));
+    await user.click(within(card('old')).getByRole('button', { name: 'Copy' }));
     expect(window.electronAPI.writeClipboard).toHaveBeenCalledWith('old');
   });
 
@@ -326,7 +352,7 @@ describe('card menu', () => {
   test('opening the menu does not copy the card; Escape and outside clicks close it', async () => {
     const user = await start([item(1, 'hello')]);
     await openMenu(user, 'hello');
-    expect(card('hello')).not.toHaveTextContent('Copied!');
+    expect(within(card('hello')).queryByRole('button', { name: /Copied!/ })).not.toBeInTheDocument();
     expect(screen.getByRole('menu')).not.toHaveClass('up');
     await user.keyboard('a');
     expect(screen.getByRole('menu')).toBeInTheDocument();

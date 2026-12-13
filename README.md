@@ -21,7 +21,8 @@ for persistence.
 - **Favorites** — star items to keep them easy to find
 - **Selection mode** — multi-select entries (in click order) and use
   **Add to Bench** to concatenate them into one block of text you can copy out
-- **Click to copy** — click any entry to put it back on the clipboard
+- **Copy button** — every entry has a Copy button that puts it back on the
+  clipboard (the card itself doesn't copy, so you can select its text)
 
 ## Tech stack
 
