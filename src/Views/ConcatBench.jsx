@@ -41,7 +41,8 @@ export function ConcatBench(
             </button>
             <button
               className="toolbar-btn primary"
-              onClick={() => handleCopy(benchText).then(() => {
+              onClick={() => handleCopy(benchText).then((ok) => {
+                if (!ok) return;
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
               })}

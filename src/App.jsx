@@ -107,11 +107,18 @@ export default function App() {
   }, [handleKeyDown]);
 
 
+  // returns true if the text reached the clipboard, so callers only say "Copied!" when it did
   const handleCopy = async (text) => {
-    if (window.electronAPI) {
-      await window.electronAPI.writeClipboard(text);
-    } else {
-      await navigator.clipboard.writeText(text);
+    try {
+      if (window.electronAPI) {
+        await window.electronAPI.writeClipboard(text);
+      } else {
+        await navigator.clipboard.writeText(text);
+      }
+      return true;
+    } catch {
+      setError("Couldn't copy to the clipboard");
+      return false;
     }
   };
 

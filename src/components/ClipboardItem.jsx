@@ -62,8 +62,8 @@ export function ClipboardItem({ item,
   // copies text back to system clipboard (goes through electron ipc, or navigator.clipboard
   // if theres no window.electronAPI) then flashes "copied!" for 1.5s. copied/expanded are
   // LOCAL state to this card, not in App - so each card animates independently
-  const handleClick = async () => {
-    await onCopy(item.text);
+  const handleCopyClick = async () => {
+    if (!(await onCopy(item.text))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -78,9 +78,10 @@ export function ClipboardItem({ item,
 
   return (
     <li
-      className={`clipboard-item ${selectingMode && isSelected ? 'selected' : ''}`}
-      // in select mode clicking the card toggles the checkbox, otherwise it copies
-      onClick={selectingMode ? () => onToggle(item.id) : handleClick}
+      className={`clipboard-item ${selectingMode ? 'selectable' : ''} ${selectingMode && isSelected ? 'selected' : ''}`}
+      // in select mode clicking the card toggles the checkbox. Otherwise clicking does
+      // nothing (so text can be selected); copying is the Copy button's job
+      onClick={selectingMode ? () => onToggle(item.id) : undefined}
     >
       {selectingMode && (
         <div
@@ -169,10 +170,20 @@ export function ClipboardItem({ item,
           <span className="item-timestamp">{formatTime(item.time)}</span>
           <span className="item-char-count">{item.text.length} chars</span>
         </span>
-        {copied ? (
-          <span className="copied-badge">Copied!</span>
-        ) : (
-          <span className="copy-hint">Click to copy</span>
+        {!selectingMode && (
+          <button className={`copy-btn ${copied ? 'copied' : ''}`} onClick={handleCopyClick}>
+            {copied ? (
+              '✓ Copied!'
+            ) : (
+              <>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="9" width="12" height="12" rx="2" />
+                  <path d="M5 15V5a2 2 0 0 1 2-2h8" />
+                </svg>
+                Copy
+              </>
+            )}
+          </button>
         )}
       </div>
     </li>
