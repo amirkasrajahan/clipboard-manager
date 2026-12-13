@@ -154,6 +154,8 @@ export function ClipboardItem({ item,
             value={note}
             ref={noteRef}
             autoFocus={editingNote}
+            // left empty? take the box away again
+            onBlur={() => { if (note === '') setEditingNote(false); }}
             onChange={(e) => onNoteChange(e.target.value)}
             onClick={(e) => e.stopPropagation()}
           />

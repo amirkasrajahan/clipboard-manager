@@ -312,6 +312,17 @@ describe('card menu', () => {
     expect(within(card('noted')).getByDisplayValue('remember')).toHaveFocus();
   });
 
+  test('an empty note box goes away when you click off it, a filled one stays', async () => {
+    const user = await start([item(1, 'hello')]);
+    await addNote(user, 'hello');
+    await user.click(document.body);
+    expect(screen.queryByPlaceholderText('Add a note...')).not.toBeInTheDocument();
+
+    await user.type(await addNote(user, 'hello'), 'hi');
+    await user.click(document.body);
+    expect(screen.getByDisplayValue('hi')).toBeInTheDocument();
+  });
+
   test('opening the menu does not copy the card; Escape and outside clicks close it', async () => {
     const user = await start([item(1, 'hello')]);
     await openMenu(user, 'hello');
