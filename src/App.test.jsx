@@ -41,6 +41,14 @@ const card = (text) => screen.getByText(text).closest('li');
 const cardTexts = () =>
   screen.queryAllByRole('listitem').map((li) => li.querySelector('.item-text').textContent);
 const button = (name) => screen.getByRole('button', { name });
+const openMenu = (user, text) =>
+  user.click(within(card(text)).getByRole('button', { name: 'More actions' }));
+// notes start hidden: open the card's menu and choose "Add note"
+async function addNote(user, text) {
+  await openMenu(user, text);
+  await user.click(screen.getByRole('menuitem', { name: 'Add note' }));
+  return within(card(text)).getByPlaceholderText('Add a note...');
+}
 
 async function start(items) {
   const user = userEvent.setup();
@@ -231,7 +239,7 @@ describe('search', () => {
     const search = screen.getByPlaceholderText('Search clipboard history...');
     await user.keyboard('/');
     expect(search).toHaveFocus();
-    const note = screen.getByPlaceholderText('Add a note...');
+    const note = await addNote(user, 'hello');
     await user.type(note, 'a/b');
     expect(note).toHaveFocus();
     expect(note).toHaveValue('a/b');
@@ -256,7 +264,7 @@ describe('search', () => {
 describe('notes and favorites', () => {
   test('a note is saved as you type', async () => {
     const user = await start([item(1, 'hello'), item(2, 'other')]);
-    await user.type(within(card('hello')).getByPlaceholderText('Add a note...'), 'hi');
+    await user.type(await addNote(user, 'hello'), 'hi');
     expect(sent('PATCH').pop()).toEqual(['http://localhost:5001/history/1', { note: 'hi' }]);
   });
 
@@ -265,7 +273,7 @@ describe('notes and favorites', () => {
     await user.click(within(card('hello')).getByText('★'));
     await user.click(button(/Favorites/));
     expect(cardTexts()).toEqual(['hello']);
-    await user.type(screen.getByPlaceholderText('Add a note...'), 'x');
+    await user.type(await addNote(user, 'hello'), 'x');
     await user.click(screen.getByText('★'));
     expect(screen.getByText('No favorites yet.')).toBeInTheDocument();
     expect(sent('PATCH').map(([, body]) => body)).toEqual([
@@ -283,9 +291,84 @@ describe('notes and favorites', () => {
   ])('a failed %s change shows %s', async (kind, _, response, message) => {
     const user = await start([item(1, 'hello')]);
     failWrites(response);
-    if (kind === 'note') await user.type(screen.getByPlaceholderText('Add a note...'), 'a');
+    if (kind === 'note') await user.type(await addNote(user, 'hello'), 'a');
     else await user.click(screen.getByText('★'));
     expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
+
+describe('card menu', () => {
+  test('notes stay hidden until asked for, and a saved note is always shown', async () => {
+    const user = await start([item(1, 'plain'), item(2, 'noted', { note: 'remember' })]);
+    expect(within(card('plain')).queryByPlaceholderText('Add a note...')).not.toBeInTheDocument();
+    expect(within(card('noted')).getByDisplayValue('remember')).toBeInTheDocument();
+
+    await openMenu(user, 'plain');
+    await user.click(screen.getByRole('menuitem', { name: 'Add note' }));
+    expect(within(card('plain')).getByPlaceholderText('Add a note...')).toHaveFocus();
+
+    await openMenu(user, 'noted');
+    await user.click(screen.getByRole('menuitem', { name: 'Edit note' }));
+    expect(within(card('noted')).getByDisplayValue('remember')).toHaveFocus();
+  });
+
+  test('opening the menu does not copy the card; Escape and outside clicks close it', async () => {
+    const user = await start([item(1, 'hello')]);
+    await openMenu(user, 'hello');
+    expect(card('hello')).not.toHaveTextContent('Copied!');
+    expect(screen.getByRole('menu')).not.toHaveClass('up');
+    await user.keyboard('a');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await openMenu(user, 'hello');
+    await user.click(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  test('the menu opens upward when it would be cut off at the bottom of the list', async () => {
+    // jsdom has no layout, so fake it: the menu ends at 500px, the list at 400px
+    const spy = jest
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function box() {
+        return { bottom: this.classList.contains('menu') ? 500 : 400 };
+      });
+    const user = await start([item(1, 'last card')]);
+    await openMenu(user, 'last card');
+    expect(screen.getByRole('menu')).toHaveClass('up');
+    spy.mockRestore();
+  });
+
+  test('Delete removes just that card, from the screen and the backend', async () => {
+    const user = await start([item(1, 'keep'), item(2, 'remove')]);
+    await openMenu(user, 'remove');
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(cardTexts()).toEqual(['keep']);
+    expect(sent('DELETE').map(([url]) => url)).toEqual(['http://localhost:5001/history/2']);
+  });
+
+  test('Delete also works from the Favorites tab', async () => {
+    const user = await start([item(1, 'star', { favorite: true }), item(2, 'plain')]);
+    await user.click(button(/Favorites/));
+    await openMenu(user, 'star');
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(screen.getByText('No favorites yet.')).toBeInTheDocument();
+    expect(sent('DELETE').map(([url]) => url)).toEqual(['http://localhost:5001/history/1']);
+  });
+
+  test('a failed delete from the menu shows the reason', async () => {
+    const user = await start([item(1, 'hello')]);
+    failWrites(() => reply({ error: 'not found' }, 404));
+    await openMenu(user, 'hello');
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(await screen.findByText('not found')).toBeInTheDocument();
+  });
+
+  test('there is no menu while selecting', async () => {
+    const user = await start([item(1, 'hello')]);
+    await user.click(button('Select'));
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
   });
 });
 

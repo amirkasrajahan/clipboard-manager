@@ -247,3 +247,78 @@
 .clipboard-item:hover .copy-hint {
   opacity: 1;
 }
+
+/* three-dot menu: sits in the same corner as the select badge (never both at once) */
+.item-menu {
+  grid-column: 3;
+  grid-row: 1;
+  position: relative;
+  margin-left: 10px;
+}
+
+.menu-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  width: 24px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease-smooth),
+    color var(--t-fast) var(--ease-smooth);
+}
+
+.menu-btn:hover,
+.menu-btn[aria-expanded="true"] {
+  background: var(--bg-surface-3);
+  color: var(--text-primary);
+}
+
+.menu {
+  position: absolute;
+  top: 26px;
+  right: 0;
+  z-index: 20;
+  min-width: 130px;
+  padding: 4px;
+  background: var(--bg-surface-3);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  animation: popIn var(--t-fast) var(--ease-smooth);
+  transform-origin: top right;
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.menu button:hover {
+  background: var(--bg-surface);
+}
+
+.menu button.danger {
+  color: var(--danger-text);
+}
+
+.menu button.danger:hover {
+  background: var(--danger-bg);
+}
+
+/* flipped when there is no room below (see useLayoutEffect in ClipboardItem.jsx) */
+.menu.up {
+  top: auto;
+  bottom: 26px;
+  transform-origin: bottom right;
+}
