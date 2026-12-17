@@ -54,6 +54,13 @@ class AddItemTests(ApiTestCase):
         self.assertEqual(body['note'], '')
         self.assertIs(body['favorite'], False)
 
+    def test_new_item_is_of_type_text(self):
+        self.assertEqual(self.add('hello').json()['type'], 'text')
+
+    def test_listed_items_carry_their_type(self):
+        self.add('hello')
+        self.assertEqual(self.history()[0]['type'], 'text')
+
     def test_text_is_stripped(self):
         self.assertEqual(self.add('  padded  ').json()['text'], 'padded')
 
