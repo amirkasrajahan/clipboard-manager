@@ -446,6 +446,45 @@ describe('selecting', () => {
     expect(screen.getByText('1 item chosen to concat')).toBeInTheDocument();
   });
 
+  describe('bench sections by type', () => {
+    const mixed = () => [
+      item(1, 'one'),
+      item(2, 'report.pdf', { type: 'pdf' }),
+      item(3, 'shot.png', { type: 'image' }),
+    ];
+    const pick = async (user, ...texts) => {
+      await user.click(button('Select'));
+      for (const text of texts) await user.click(screen.getByText(text));
+      await user.click(button('Add to Bench'));
+    };
+
+    test('PDFs and images get their own sections, text stays in the textbox', async () => {
+      const user = await start(mixed());
+      await pick(user, 'report.pdf', 'one', 'shot.png');
+
+      expect(screen.getByRole('textbox')).toHaveValue('one');
+      expect(screen.getByText('1 item chosen to concat')).toBeInTheDocument();
+      const pdfs = screen.getByRole('heading', { name: 'PDFs' }).closest('section');
+      expect(within(pdfs).getByText('report.pdf')).toBeInTheDocument();
+      const images = screen.getByRole('heading', { name: 'Images' }).closest('section');
+      expect(within(images).getByText('shot.png')).toBeInTheDocument();
+    });
+
+    test('a section only appears when it has something in it', async () => {
+      const user = await start(mixed());
+      await pick(user, 'one');
+      expect(screen.queryByRole('heading', { name: 'PDFs' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Images' })).not.toBeInTheDocument();
+    });
+
+    test('Clear empties the file sections too', async () => {
+      const user = await start(mixed());
+      await pick(user, 'report.pdf');
+      await user.click(button('Clear'));
+      expect(screen.queryByRole('heading', { name: 'PDFs' })).not.toBeInTheDocument();
+    });
+  });
+
   test('Escape and Cancel both leave select mode', async () => {
     const user = await start(three());
     await user.click(button('Select'));

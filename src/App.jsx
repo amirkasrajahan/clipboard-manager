@@ -27,6 +27,7 @@ export default function App() {
   const [currentView, setCurrentView] = useState('history'); // 'history' | 'bench' | 'favorites'
   const [benchText, setBenchText] = useState('');
   const [benchItemCount, setBenchItemCount] = useState(0); // how many items the current bench text came from
+  const [benchFiles, setBenchFiles] = useState([]); // chosen items that aren't text (images, PDFs)
   const [copied, setCopied] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [kindFilter, setKindFilter] = useState('All'); // 'All' | 'Link' | 'Email' | 'Code' | 'Text'
@@ -191,9 +192,11 @@ export default function App() {
   // add selected items to bench in click order, then jump to the bench view
   const handleAddToBench = () => {
     const selectedItems = selectedList.map((id) => history.find((item) => item.id === id));
-    const concatenatedText = selectedItems.map((item) => item.text).join('\n\n');
-    setBenchText(concatenatedText);
-    setBenchItemCount(selectedList.length);
+    // text is joined into the textbox; everything else gets its own section
+    const textItems = selectedItems.filter((item) => item.type === 'text' || !item.type);
+    setBenchText(textItems.map((item) => item.text).join('\n\n'));
+    setBenchItemCount(textItems.length);
+    setBenchFiles(selectedItems.filter((item) => !textItems.includes(item)));
     setCurrentView('bench');
     setSelectingMode(false);
   };
@@ -279,6 +282,8 @@ export default function App() {
         benchText = {benchText}
         setBenchText = {setBenchText}
         benchItemCount = {benchItemCount}
+        benchFiles = {benchFiles}
+        onClear = {() => { setBenchText(''); setBenchFiles([]); }}
       />
       )}
       

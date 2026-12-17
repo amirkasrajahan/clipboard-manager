@@ -1,11 +1,15 @@
 import { useState } from 'react';
 
 import '../App.css';
+
+const FILE_SECTIONS = [['image', 'Images'], ['pdf', 'PDFs']];
 export function ConcatBench(
         {handleCopy,
         benchText,
         setBenchText,
-        benchItemCount}
+        benchItemCount,
+        benchFiles,
+        onClear}
         ) {
   const [copied, setCopied] = useState(false);
 
@@ -34,9 +38,20 @@ export function ConcatBench(
             placeholder="Select items from History and click 'Add to Bench'..."
           />
 
+          {/* one section per file type, only when something of that type was chosen */}
+          {FILE_SECTIONS.map(([type, title]) => {
+            const files = benchFiles.filter((file) => file.type === type);
+            return files.length > 0 && (
+              <section key={type} className="bench-section">
+                <h3>{title}</h3>
+                <ul>{files.map((file) => <li key={file.id}>{file.text}</li>)}</ul>
+              </section>
+            );
+          })}
+
           {/* bottom buttons */}
           <div className="bench-actions">
-            <button className="toolbar-btn" onClick={() => setBenchText('')}>
+            <button className="toolbar-btn" onClick={onClear}>
               Clear
             </button>
             <button
